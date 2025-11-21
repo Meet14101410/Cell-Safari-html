@@ -1,0 +1,57 @@
+// short JavaScript for Cell Safari
+const arena=document.getElementById('arena');
+const scoreEl=document.getElementById('score');
+const timeEl=document.getElementById('time');
+const startBtn=document.getElementById('start');
+const resetBtn=document.getElementById('reset');
+
+let score=0,timeLeft=30,timer=null,spawner=null,running=false;
+function r(a,b){return Math.random()*(b-a)+a}
+
+function spawnCell(){
+  const c=document.createElement('div');
+  c.className='cell';
+  if(Math.random()<0.35)c.classList.add('small');
+  const hue=Math.floor(r(140,200));
+  c.style.background=`radial-gradient(circle at 35% 30%,rgba(255,255,255,.22),hsl(${hue} 70% 55%))`;
+  c.style.left=r(0,arena.clientWidth-44)+'px';
+  c.style.top=r(0,arena.clientHeight-44)+'px';
+  c.textContent='C';
+
+  c.onclick=()=>{
+    if(!running)return;
+    score+=c.classList.contains('small')?3:1;
+    scoreEl.textContent=score;
+    c.style.transform='scale(1.4)';
+    setTimeout(()=>c.remove(),120);
+  }
+
+  arena.appendChild(c);
+  let vx=r(-1.2,1.2),vy=r(-1.2,1.2);
+  const move=()=>{
+    if(!c.parentElement)return;
+    let x=c.offsetLeft+vx,y=c.offsetTop+vy;
+    if(x<0||x>arena.clientWidth-c.clientWidth)vx*=-1;
+    if(y<0||y>arena.clientHeight-c.clientHeight)vy*=-1;
+    c.style.left=Math.max(0,Math.min(arena.clientWidth-c.clientWidth,x))+'px';
+    c.style.top=Math.max(0,Math.min(arena.clientHeight-c.clientHeight,y))+'px';
+    requestAnimationFrame(move);
+  }
+  requestAnimationFrame(move);
+
+  setTimeout(()=>c.remove(),6000+r(0,3000));
+}
+
+function startGame(){
+  if(running)return;
+  running=true;score=0;timeLeft=30;
+  scoreEl.textContent=0;timeEl.textContent=30;
+  spawner=setInterval(()=>{spawnCell();if(Math.random()<0.25)spawnCell()},700);
+  timer=setInterval(()=>{
+    timeLeft--;timeEl.textContent=timeLeft;
+    if(timeLeft<=0)stopGame();
+  },1000);
+}
+
+function stopGame(){
+  running=false;cl

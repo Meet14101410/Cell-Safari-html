@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cell Safari — Mini Game</title>
+  <style>
+    :root{--bg:#0b1220;--panel:#0f2030;--accent:#39d1a9;--danger:#ff6b6b}
+    *{box-sizing:border-box;font-family:system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#07101a);color:#e6f2f1;display:flex;align-items:center;justify-content:center;height:100vh}
+    .game{width:360px;background:linear-gradient(180deg,var(--panel),#0b2434);border-radius:12px;padding:14px;box-shadow:0 8px 30px rgba(2,6,10,.6)}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .score{font-weight:700;color:var(--accent)}
+    .arena{position:relative;width:100%;height:360px;background:rgba(255,255,255,.02);border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.03)}
+    .cell{position:absolute;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;user-select:none;transition:transform .12s linear}
+    .cell.small{width:30px;height:30px;font-size:12px}
+    .ui{display:flex;gap:8px;margin-top:10px;justify-content:space-between}
+    button{background:var(--accent);border:none;padding:8px 12px;border-radius:8px;font-weight:700;cursor:pointer}
+    .btn-danger{background:var(--danger)}
+    .meta{font-size:12px;opacity:.9}
+  </style>
+</head>
+<body>
+  <div class="game">
+    <header>
+      <div>Cell Safari</div>
+      <div class="score">Score: <span id="score">0</span></div>
+    </header>
+
+    <div class="arena" id="arena" aria-label="game arena"></div>
+
+    <div class="ui">
+      <div class="meta">Time: <span id="time">30</span>s</div>
+      <div style="display:flex;gap:6px">
+        <button id="start">Start</button>
+        <button id="reset" class="btn-danger">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const arena = document.getElementById('arena');
+    const scoreEl = document.getElementById('score');
+    const timeEl = document.getElementById('time');
+    const startBtn = document.getElementById('start');
+    const resetBtn = document.getElementById('reset');
+
+    let score = 0; let timeLeft = 30; let timerId = null; let spawnId = null; let running = false;
+
+    function rand(min,max){return Math.random()*(max-min)+min}
+
+    function createCell(){
+      const el = document.createElement('div');
+      el.className = 'cell';
+      // random style to look like different organelles
+      const hue = Math.floor(rand(140,200));
+      el.style.background = `radial-gradient(circle at 35% 30%, rgba(255,255,255,.22), hsl(${hue} 70% 55%))`;
+      el.style.left = rand(0, arena.clientWidth-44) + 'px';
+      el.style.top = rand(0, arena.clientHeight-44) + 'px';
+      el.textContent = 'C';
+      // random small
+      if(Math.random() < 0.35){ el.classList.add('small'); }
+
+      el.addEventListener('click', () => {
+        if(!running) return;
+        const pts = el.classList.contains('small') ? 3 : 1;
+        score += pts; scoreEl.textContent = score;
+        // pop animation
+        el.style.transform = 'scale(1.4)';
+        setTimeout(()=>el.remove(),120);
+      });
+
+      arena.appendChild(el);
+      // wander movement
+      let vx = rand(-1.2,1.2), vy = rand(-1.2,1.2);
+      const move = () => {
+        if(!el.parentElement) return;
+        let x = el.offsetLeft + vx; let y = el.offsetTop + vy;
+        if(x < 0 || x > arena.clientWidth - el.clientWidth) vx *= -1;
+        if(y < 0 || y > arena.clientHeight - el.clientHeight) vy *= -1;
+        el.style.left = Math.max(0, Math.min(arena.clientWidth - el.clientWidth, x)) + 'px';
+        el.style.top = Math.max(0, Math.min(arena.clientHeight - el.clientHeight, y)) + 'px';
+        requestAnimationFrame(move);
+      };
+      requestAnimationFrame(move);
+
+      // auto-remove after some time
+      setTimeout(()=>{ if(el.parentElement) el.remove() }, 6000 + Math.random()*3000);
+    }
+
+    function startGame(){
+      if(running) return;
+      running = true; score = 0; timeLeft = 30; scoreEl.textContent = score; timeEl.textContent = timeLeft;
+      // spawn cells every 700ms
+      spawnId = setInterval(()=>{ createCell(); if(Math.random() < 0.25) createCell(); }, 700);
+      // timer
+      timerId = setInterval(()=>{
+        timeLeft -= 1; timeEl.textContent = timeLeft;
+        if(timeLeft <= 0) stopGame();
+      }, 1000);
+    }
+
+    function stopGame(){
+      running = false; clearInterval(timerId); cle
